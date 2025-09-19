@@ -243,7 +243,7 @@ async def start_test(category: TestCategory, current_user: User = Depends(get_cu
     test_questions = []
     for q in selected_questions:
         test_questions.append({
-            "id": q["id"],
+            "id": q.get("id", str(q.get("_id", ""))),
             "question_text": q["question_text"],
             "option_a": q["option_a"],
             "option_b": q["option_b"],
