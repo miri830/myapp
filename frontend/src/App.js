@@ -249,7 +249,7 @@ const TestButton = ({ category }) => {
         categoryName: category.name,
         questions: response.data.questions
       }));
-      // Navigate to test page
+      // Navigate to test page using window.location.href
       window.location.href = `/test/${category.key}`;
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Test başladıla bilmədi');
