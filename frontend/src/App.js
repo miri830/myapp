@@ -395,8 +395,15 @@ const TestPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [result, setResult] = useState(null);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
+    // Check authentication first
+    if (!isAuthenticated) {
+      window.location.href = '/login';
+      return;
+    }
+
     const storedTest = sessionStorage.getItem('currentTest');
     if (storedTest) {
       const test = JSON.parse(storedTest);
@@ -409,9 +416,12 @@ const TestPage = () => {
       setAnswers(initialAnswers);
     } else {
       // Redirect if no test data
-      window.location.href = '/';
+      toast.error('Test məlumatları tapılmadı');
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 1000);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const handleAnswerChange = (questionIndex, answer) => {
     setAnswers(prev => ({
@@ -455,6 +465,16 @@ const TestPage = () => {
   const restartTest = () => {
     window.location.href = '/';
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p>Girişə yönləndirilirsiniz...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!testData) {
     return (
