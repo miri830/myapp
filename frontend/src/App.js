@@ -652,6 +652,10 @@ const TestResult = ({ result, onRestart }) => {
   );
 };
 
+// Main App
+function App() {
+  const { isAuthenticated } = useAuth();
+
   return (
     <div className="App">
       <Toaster />
@@ -659,6 +663,7 @@ const TestResult = ({ result, onRestart }) => {
         <Routes>
           <Route path="/login" element={!isAuthenticated ? <Login /> : <Navigate to="/" />} />
           <Route path="/" element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" />} />
+          <Route path="/test/:category" element={isAuthenticated ? <TestPage /> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>
