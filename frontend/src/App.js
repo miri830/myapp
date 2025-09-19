@@ -370,9 +370,287 @@ const AdminPanel = () => {
   );
 };
 
-// Main App
-function App() {
-  const { isAuthenticated } = useAuth();
+// Test Page Component
+const TestPage = () => {
+  const [testData, setTestData] = useState(null);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    const storedTest = sessionStorage.getItem('currentTest');
+    if (storedTest) {
+      const test = JSON.parse(storedTest);
+      setTestData(test);
+      // Initialize answers
+      const initialAnswers = {};
+      test.questions.forEach((q, index) => {
+        initialAnswers[index] = '';
+      });
+      setAnswers(initialAnswers);
+    } else {
+      // Redirect if no test data
+      window.location.href = '/';
+    }
+  }, []);
+
+  const handleAnswerChange = (questionIndex, answer) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionIndex]: answer
+    }));
+  };
+
+  const goToNext = () => {
+    if (currentQuestion < testData.questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    }
+  };
+
+  const goToPrevious = () => {
+    if (currentQuestion > 0) {
+      setCurrentQuestion(currentQuestion - 1);
+    }
+  };
+
+  const submitTest = async () => {
+    setIsSubmitting(true);
+    try {
+      const answerArray = testData.questions.map((_, index) => answers[index] || 'A');
+      
+      const response = await axios.post(`${API}/test/submit`, {
+        category: testData.category,
+        answers: answerArray
+      });
+      
+      setResult(response.data);
+      setShowResult(true);
+      sessionStorage.removeItem('currentTest');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Test təqdim edilə bilmədi');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const restartTest = () => {
+    window.location.href = '/';
+  };
+
+  if (!testData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="spinner mb-4"></div>
+          <p>Test yüklənir...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (showResult) {
+    return <TestResult result={result} onRestart={restartTest} />;
+  }
+
+  const currentQ = testData.questions[currentQuestion];
+  const progress = ((currentQuestion + 1) / testData.questions.length) * 100;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50">
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex justify-between items-center">
+            <h1 className="text-xl font-bold text-gray-800">{testData.categoryName}</h1>
+            <div className="text-sm text-gray-600">
+              Sual {currentQuestion + 1} / {testData.questions.length}
+            </div>
+          </div>
+          <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
+            <div 
+              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            ></div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg">
+              {currentQ.question_text}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {['A', 'B', 'C', 'D'].map((option) => (
+                <label
+                  key={option}
+                  className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                    answers[currentQuestion] === option
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`question-${currentQuestion}`}
+                    value={option}
+                    checked={answers[currentQuestion] === option}
+                    onChange={(e) => handleAnswerChange(currentQuestion, e.target.value)}
+                    className="sr-only"
+                  />
+                  <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                    answers[currentQuestion] === option
+                      ? 'border-blue-500 bg-blue-500'
+                      : 'border-gray-300'
+                  }`}>
+                    {answers[currentQuestion] === option && (
+                      <div className="w-2 h-2 rounded-full bg-white"></div>
+                    )}
+                  </div>
+                  <span className="font-medium text-gray-700 mr-3">{option}.</span>
+                  <span className="text-gray-800">{currentQ[`option_${option.toLowerCase()}`]}</span>
+                </label>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-between items-center">
+          <Button 
+            variant="outline" 
+            onClick={goToPrevious}
+            disabled={currentQuestion === 0}
+          >
+            Əvvəlki
+          </Button>
+          
+          <div className="flex gap-2">
+            {testData.questions.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentQuestion(index)}
+                className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${
+                  index === currentQuestion
+                    ? 'bg-blue-600 text-white'
+                    : answers[index]
+                    ? 'bg-green-200 text-green-800'
+                    : 'bg-gray-200 text-gray-600'
+                }`}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+
+          {currentQuestion === testData.questions.length - 1 ? (
+            <Button 
+              onClick={submitTest}
+              disabled={isSubmitting}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isSubmitting ? 'Təqdim edilir...' : 'Testi Bitir'}
+            </Button>
+          ) : (
+            <Button 
+              onClick={goToNext}
+              disabled={currentQuestion === testData.questions.length - 1}
+            >
+              Növbəti
+            </Button>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+// Test Result Component
+const TestResult = ({ result, onRestart }) => {
+  const getScoreColor = (percentage) => {
+    if (percentage >= 80) return 'text-green-600';
+    if (percentage >= 60) return 'text-yellow-600';
+    return 'text-red-600';
+  };
+
+  const getScoreMessage = (percentage) => {
+    if (percentage >= 80) return 'Əla nəticə! 🎉';
+    if (percentage >= 60) return 'Yaxşı nəticə! 👍';
+    if (percentage >= 40) return 'Orta nəticə 📚';
+    return 'Daha çox çalışmalısınız 💪';
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+      <div className="max-w-4xl mx-auto">
+        <Card className="mb-6">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl mb-2">Test Nəticəsi</CardTitle>
+            <div className={`text-5xl font-bold ${getScoreColor(result.percentage)}`}>
+              {result.percentage}%
+            </div>
+            <p className="text-xl text-gray-600 mt-2">
+              {result.score} / {result.total} doğru cavab
+            </p>
+            <p className="text-lg mt-2">
+              {getScoreMessage(result.percentage)}
+            </p>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Button onClick={onRestart} className="bg-blue-600 hover:bg-blue-700">
+              Ana səhifəyə qayıt
+            </Button>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-4">
+          {result.results.map((item, index) => (
+            <Card key={index} className={`border-l-4 ${
+              item.is_correct ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'
+            }`}>
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <CardTitle className="text-lg">
+                    Sual {index + 1}: {item.question}
+                  </CardTitle>
+                  <Badge variant={item.is_correct ? 'default' : 'destructive'}>
+                    {item.is_correct ? 'Doğru' : 'Yanlış'}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 text-sm">
+                  <p><strong>A.</strong> {item.option_a}</p>
+                  <p><strong>B.</strong> {item.option_b}</p>
+                  <p><strong>C.</strong> {item.option_c}</p>
+                  <p><strong>D.</strong> {item.option_d}</p>
+                </div>
+                <div className="mt-4 space-y-2">
+                  <div className="flex gap-4">
+                    <span className="text-red-600">
+                      <strong>Sizin cavabınız:</strong> {item.user_answer}
+                    </span>
+                    <span className="text-green-600">
+                      <strong>Doğru cavab:</strong> {item.correct_answer}
+                    </span>
+                  </div>
+                  {item.explanation && (
+                    <div className="mt-2 p-3 bg-blue-50 rounded-lg">
+                      <strong>İzahat:</strong> {item.explanation}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
   return (
     <div className="App">
