@@ -209,17 +209,45 @@ const UserDashboard = ({ categories }) => {
               <CardDescription>{category.description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button 
-                className="w-full"
-                onClick={() => window.location.href = `/test/${category.key}`}
-              >
-                Testi Başla
-              </Button>
+              <TestButton category={category} />
             </CardContent>
           </Card>
         ))}
       </div>
     </div>
+  );
+};
+
+// Test Button Component
+const TestButton = ({ category }) => {
+  const [isStarting, setIsStarting] = useState(false);
+  
+  const startTest = async () => {
+    setIsStarting(true);
+    try {
+      const response = await axios.get(`${API}/test/start/${category.key}`);
+      // Store test data in sessionStorage
+      sessionStorage.setItem('currentTest', JSON.stringify({
+        category: category.key,
+        categoryName: category.name,
+        questions: response.data.questions
+      }));
+      // Navigate to test page
+      window.location.href = `/test/${category.key}`;
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Test başladıla bilmədi');
+      setIsStarting(false);
+    }
+  };
+
+  return (
+    <Button 
+      className="w-full"
+      onClick={startTest}
+      disabled={isStarting}
+    >
+      {isStarting ? 'Başlayır...' : 'Testi Başla'}
+    </Button>
   );
 };
 
